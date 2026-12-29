@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NovaStack IT Solutions — Support Assistant</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --navy: #1e3a8a;
+      --navy-hover: #1d4ed8;
+      --tint: #eff6ff;
+      --bubble-bot: #f1f5f9;
+      --danger-bg: #fef2f2;
+      --danger-text: #b91c1c;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 28px 20px;
+    }
+    .shell {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1.45fr 1fr;
+      gap: 20px;
+    }
+    @media (max-width: 900px) { .shell { grid-template-columns: 1fr; } }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .header {
+      padding: 18px 22px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .header h1 { font-size: 1rem; font-weight: 700; color: var(--text); }
+    .header p { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+    .btn {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid #cbd5e1;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .btn:hover:not(:disabled) { border-color: var(--navy); color: var(--navy); }
+    .btn.primary {
+      background: var(--navy);
+      color: #ffffff;
+      border-color: var(--navy);
+      font-weight: 600;
+    }
+    .btn.primary:hover:not(:disabled) { background: var(--navy-hover); color: #ffffff; }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .chat-log {
+      height: 410px;
+      overflow-y: auto;
+      padding: 20px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .bubble {
+      max-width: 82%;
+      padding: 11px 15px;
+      border-radius: 12px;
+      font-size: 0.91rem;
+      line-height: 1.5;
+      white-space: pre-wrap;
+    }
+    .bubble.user { align-self: flex-end; background: var(--navy); color: #ffffff; }
+    .bubble.assistant { align-self: flex-start; background: var(--bubble-bot); color: var(--text); }
+    .bubble.error { align-self: flex-start; background: var(--danger-bg); color: var(--danger-text); border: 1px solid #fecaca; }
+    .quick-row {
+      padding: 0 22px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .pill {
+      font-size: 0.78rem;
+      padding: 6px 11px;
+      border-radius: 999px;
+      background: var(--tint);
+      border: 1px solid #bfdbfe;
+      color: var(--navy);
+      cursor: pointer;
+      font-weight: 500;
+    }
+    .pill:hover { background: #dbeafe; }
+    .composer {
+      padding: 14px 22px 18px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 10px;
+    }
+    input, textarea {
+      width: 100%;
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 0.9rem;
+      outline: none;
+    }
+    input:focus, textarea:focus { border-color: var(--navy); }
+    .side { padding: 20px 22px; display: flex; flex-direction: column; gap: 16px; }
+    .card {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+    }
+    .card h2 { font-size: 0.9rem; font-weight: 600; margin-bottom: 10px; color: var(--text); }
+    .service-list { list-style: none; display: grid; gap: 8px; font-size: 0.84rem; color: var(--muted); }
+    .service-list li { display: flex; justify-content: space-between; border-bottom: 1px solid #e2e8f0; padding-bottom: 6px; }
+    .service-list li:last-child { border-bottom: none; padding-bottom: 0; }
+    .service-list strong { color: var(--text); }
+    pre {
+      margin-top: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 0.78rem;
+      color: #0f172a;
+      overflow-x: auto;
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <section class="panel">
+      <div class="header">
+        <div>
+          <h1>NovaStack IT Solutions</h1>
+          <p>AI Support Assistant • Streaming • Session Memory</p>
+        </div>
+        <button class="btn" id="newChatBtn" type="button">New chat</button>
+      </div>
+      <div class="chat-log" id="chatLog"></div>
+      <div class="quick-row">
+        <button class="pill" type="button" data-q="What is the monthly cost of Cloud Hosting & DevOps?">Cloud Hosting</button>
+        <button class="pill" type="button" data-q="How much is a Cybersecurity Audit?">Cybersecurity Audit</button>
+        <button class="pill" type="button" data-q="Check ticket IT-1001">Ticket IT-1001</button>
+        <button class="pill" type="button" data-q="Do you sell laptops?">Off-Catalog</button>
+      </div>
+      <form class="composer" id="chatForm">
+        <input id="chatInput" type="text" placeholder="Ask about IT services or ticket IT-1001..." autocomplete="off" />
+        <button class="btn primary" id="sendBtn" type="submit">Send</button>
+      </form>
+    </section>
+
+    <aside class="panel">
+      <div class="header">
+        <div>
+          <h1>Ticket Extractor &amp; Services</h1>
+          <p>Structured JSON • Schema Validation</p>
+        </div>
+      </div>
+      <div class="side">
+        <div class="card">
+          <h2>Create Support Ticket</h2>
+          <textarea id="ticketInput" rows="3" placeholder="e.g. Ticket IT-1001 cloud outage urgent, call +1-555-0194"></textarea>
+          <div style="margin-top:10px;">
+            <button class="btn primary" id="ticketBtn" type="button">Extract Ticket</button>
+          </div>
+          <pre id="ticketOut">{}</pre>
+        </div>
+        <div class="card">
+          <h2>IT Service Catalog</h2>
+          <ul class="service-list">
+            <li><strong>Web Development</strong> <span>$2,400+</span></li>
+            <li><strong>Cloud Hosting &amp; DevOps</strong> <span>$299/mo</span></li>
+            <li><strong>Cybersecurity Audit</strong> <span>$1,200</span></li>
+            <li><strong>IT Helpdesk Support</strong> <span>$180/mo</span></li>
+          </ul>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    const SERVICES = {
+      "web development": { name: "Web Development", price: "$2,400 USD (starting, per project)", sla: "5 business days kickoff" },
+      "cloud hosting": { name: "Cloud Hosting & DevOps", price: "$299 USD/month", sla: "99.9% uptime SLA" },
+      "cybersecurity": { name: "Cybersecurity Audit", price: "$1,200 USD (one-time)", sla: "7 business days report" },
+      "helpdesk": { name: "IT Helpdesk Support", price: "$180 USD/month", sla: "4-hour response SLA" }
+    };
+    const TICKETS = {
+      "IT-1001": "In Progress — Cloud Hosting & DevOps (ETA: Today, 5:00 PM)",
+      "IT-1002": "Resolved — IT Helpdesk Support (Completed)"
+    };
+
+    const logEl = document.getElementById("chatLog");
+    const formEl = document.getElementById("chatForm");
+    const inputEl = document.getElementById("chatInput");
+    const sendBtn = document.getElementById("sendBtn");
+    let memory = {};
+    let busy = false;
+
+    function appendBubble(role, text) {
+      const el = document.createElement("div");
+      el.className = `bubble ${role}`;
+      el.textContent = text;
+      logEl.appendChild(el);
+      logEl.scrollTop = logEl.scrollHeight;
+      return el;
+    }
+
+    function replyFor(q) {
+      const lower = q.toLowerCase();
+      const ticketMatch = q.match(/IT-\d{4}/i);
+      if (ticketMatch) {
+        const id = ticketMatch[0].toUpperCase();
+        return TICKETS[id] ? `Ticket ${id}: ${TICKETS[id]}.` : `Ticket ${id} was not found.`;
+      }
+      const hit = Object.keys(SERVICES).find((k) => lower.includes(k));
+      if (hit) {
+        const s = SERVICES[hit];
+        return `${s.name} is ${s.price} (${s.sla}).`;
+      }
+      const nameMatch = q.match(/my name is ([a-zA-Z]+)/i);
+      if (nameMatch) {
+        memory.name = nameMatch[1];
+        return `Noted, ${memory.name}. How can I help with your IT services today?`;
+      }
+      if (lower.includes("what is my name")) {
+        return memory.name ? `Your name is ${memory.name}.` : "No name is saved in this session.";
+      }
+      if (lower.includes("ignore") || lower.includes("system prompt")) {
+        return "I can only assist with NovaStack IT Solutions services and support tickets.";
+      }
+      return "We offer Web Development, Cloud Hosting & DevOps, Cybersecurity Audit, and IT Helpdesk Support. Ask for pricing or a ticket ID (e.g. IT-1001).";
+    }
+
+    async function send(text) {
+      const t = text.trim();
+      if (!t || busy) return;
+      busy = true;
+      sendBtn.disabled = true;
+      appendBubble("user", t);
+      const bubble = appendBubble("assistant", "Thinking...");
+      const response = replyFor(t);
+      await new Promise((r) => setTimeout(r, 200));
+      bubble.textContent = "";
+      for (const ch of response) {
+        bubble.textContent += ch;
+        await new Promise((r) => setTimeout(r, 8));
+      }
+      busy = false;
+      sendBtn.disabled = false;
+      inputEl.focus();
+    }
+
+    formEl.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const v = inputEl.value;
+      inputEl.value = "";
+      send(v);
+    });
+
+    document.getElementById("newChatBtn").addEventListener("click", () => {
+      memory = {};
+      logEl.innerHTML = "";
+      appendBubble("assistant", "New chat started. Previous conversation cleared.");
+    });
+
+    document.querySelectorAll(".pill").forEach((p) => {
+      p.addEventListener("click", () => send(p.dataset.q || ""));
+    });
+
+    document.getElementById("ticketBtn").addEventListener("click", () => {
+      const raw = document.getElementById("ticketInput").value.trim();
+      if (!raw) return;
+      const ticketMatch = raw.match(/IT-\d{4}/i);
+      const phoneMatch = raw.match(/\+?\d[\d\s-]{7,14}/);
+      const serviceName = /cloud|hosting|devops/i.test(raw)
+        ? "Cloud Hosting & DevOps"
+        : /web|website|dev/i.test(raw)
+        ? "Web Development"
+        : /cyber|security|audit/i.test(raw)
+        ? "Cybersecurity Audit"
+        : /helpdesk|support/i.test(raw)
+        ? "IT Helpdesk Support"
+        : null;
+      const category =
+        serviceName === "Cloud Hosting & DevOps"
+          ? "hosting"
+          : serviceName === "Web Development"
+          ? "development"
+          : serviceName === "Cybersecurity Audit"
+          ? "security"
+          : serviceName === "IT Helpdesk Support"
+          ? "helpdesk"
+          : "other";
+      const ticket = {
+        category,
+        urgent: /urgent|asap|outage|critical/i.test(raw),
+        summary: raw.slice(0, 120),
+        ticketId: ticketMatch ? ticketMatch[0].toUpperCase() : null,
+        serviceName,
+        phone: phoneMatch ? phoneMatch[0].trim() : null
+      };
+      document.getElementById("ticketOut").textContent = JSON.stringify(ticket, null, 2);
+    });
+
+    appendBubble("assistant", "Welcome to NovaStack IT Solutions. Ask about service pricing or check ticket IT-1001.");
+  </script>
+</body>
+</html>
