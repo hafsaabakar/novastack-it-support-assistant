@@ -23,3 +23,11 @@ Customer support assistant with streaming chat, Zod-validated tools, structured 
 
 - **Unexpected result:** Pending live execution of `scripts/try-embeddings.ts` with a `GEMINI_API_KEY` (no simulated or guessed scores are recorded).
 - **Roman Urdu sentence performance:** Pending live execution of `scripts/try-embeddings.ts` with a `GEMINI_API_KEY`.
+
+## Assignment 2.4
+
+- **Schema file:** `sql/documents.sql` creates the `documents` and `chunks` tables with the `vector` extension, HNSW cosine similarity index (`chunks_embedding`), document index (`chunks_document`), and Row Level Security enabled on both tables (`alter table documents enable row level security;` and `alter table chunks enable row level security;`).
+- **Step 3 error (duplicate `file_hash`) and why:** Postgres raises a unique constraint violation error (`ERROR: 23505: duplicate key value violates unique constraint "documents_file_hash_key"`). This happens because the `file_hash` column is defined as `unique` to prevent the same document from being indexed twice.
+- **Step 4 error (3-number embedding) and why:** Postgres raises a vector dimension mismatch error (`ERROR: 22000: expected 768 dimensions, not 3`). This happens because the `embedding` column is typed as `extensions.vector(768)`, so pgvector rejects any vector that does not have exactly 768 numbers.
+- **Purpose of the `status` column:** The `status` column tracks whether a document is still `'processing'`, `'ready'` for search, or `'failed'`, preventing incomplete or broken documents from being queried during RAG.
+- **What happens to `chunks` when a document is deleted:** Because `document_id` references `documents (id)` with `on delete cascade`, deleting a document automatically deletes all of its associated rows in the `chunks` table so no orphaned chunks remain.
