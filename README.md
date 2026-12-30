@@ -31,3 +31,9 @@ Customer support assistant with streaming chat, Zod-validated tools, structured 
 - **Step 4 error (3-number embedding) and why:** Postgres raises a vector dimension mismatch error (`ERROR: 22000: expected 768 dimensions, not 3`). This happens because the `embedding` column is typed as `extensions.vector(768)`, so pgvector rejects any vector that does not have exactly 768 numbers.
 - **Purpose of the `status` column:** The `status` column tracks whether a document is still `'processing'`, `'ready'` for search, or `'failed'`, preventing incomplete or broken documents from being queried during RAG.
 - **What happens to `chunks` when a document is deleted:** Because `document_id` references `documents (id)` with `on delete cascade`, deleting a document automatically deletes all of its associated rows in the `chunks` table so no orphaned chunks remain.
+## Assignment 2.5
+
+- **Page counts:** `<Normal PDF pages>` pages in the normal PDF; `<Layout PDF pages>` pages in the table/two-column PDF (plus `<Scanned PDF pages>` if tested).
+- **Table / multi-column issues:** `<Describe any mixed column order, merged cells, or broken line wraps from your run.>`
+- **PDF vs. printed page numbers:** `<State whether PDF page indices match printed numbers, e.g. cover/TOC/Roman numeral offsets.>`
+- **Blank pages & textless PDFs:** Blank pages keep subsequent page numbers aligned, and scanned/empty PDFs throw a clear error instead of silent empty output.
