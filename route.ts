@@ -7,19 +7,10 @@ const ticketRequestSchema = z.object({
 });
 
 const ticketOutputSchema = z.object({
-  category: z.enum(["hosting", "development", "security", "helpdesk", "other"]),
+  category: z.enum(["order", "return", "product", "other"]),
   urgent: z.boolean(),
-  summary: z.string().min(1),
-  ticketId: z.string().nullable(),
-  serviceName: z
-    .enum([
-      "Web Development",
-      "Cloud Hosting & DevOps",
-      "Cybersecurity Audit",
-      "IT Helpdesk Support",
-    ])
-    .nullable(),
-  phone: z.string().nullable(),
+  summary: z.string().min(1).max(300),
+  orderId: z.string().regex(/^KG-\d{4}$/).nullable(),
 });
 
 export async function POST(req: NextRequest) {
@@ -39,15 +30,12 @@ export async function POST(req: NextRequest) {
     const ai = getAiClient();
     const response = await ai.models.generateContent({
       model: MODEL,
-      contents: `Extract a JSON support ticket for NovaStack IT Solutions in English.
+      contents: `Extract a JSON support ticket in English.
 Allowed keys:
-- category: "hosting" | "development" | "security" | "helpdesk" | "other"
+- category: "order" | "return" | "product" | "other"
 - urgent: boolean
 - summary: string
-- ticketId: string | null (null if absent)
-- serviceName: "Web Development" | "Cloud Hosting & DevOps" | "Cybersecurity Audit" | "IT Helpdesk Support" | null
-- phone: string | null (null if absent)
-
+- orderId: string matching KG-1001 or null
 Never invent missing values.
 Message: ${parsedReq.data.message}`,
       config: { responseMimeType: "application/json" },
@@ -59,9 +47,25 @@ Message: ${parsedReq.data.message}`,
       return NextResponse.json({ error: "Could not validate ticket output" }, { status: 502 });
     }
 
-    return NextResponse.json(validated.data);
+    const origin = new URL(req.url).origin;
+    const saveRes = await fetch(`${origin}/api/tickets`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(validated.data),
+    });
+
+    if (!saveRes.ok) {
+      const errData = await saveRes.json().catch(() => ({}));
+      return NextResponse.json(
+        { error: errData.error ?? "Could not save the ticket." },
+        { status: saveRes.status },
+      );
+    }
+
+    const saved = await saveRes.json();
+    return NextResponse.json({ ...validated.data, id: saved.id }, { status: 201 });
   } catch (err) {
     console.error("[/api/ticket] Error:", err instanceof Error ? err.message : "Unknown error");
-    return NextResponse.json({ error: "Ticket service unavailable. Please retry." }, { status: 502 });
+    return NextResponse.json({ error: "Ticket service unavailable." }, { status: 502 });
   }
 }
